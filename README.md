@@ -109,3 +109,53 @@ CA Effective Mobile
     15. Сколько живёт корзина без активности?
     16. Что происходит при входе в аккаунт: слияние корзин или замена?
 
+%%{init: {'theme': 'default'}}%%
+flowchart TD
+    subgraph Mobile
+        A[Мобильное приложение\n(iOS / Android)]
+    end
+
+    subgraph External
+        B[Firebase Cloud Messaging\n(FCM / APNs)]
+    end
+
+    subgraph Backend
+        C[Push Notification Service]
+        
+        subgraph EventSources
+            D[Order Service]
+            E[Marketing Service]
+            F[User Activity Tracker]
+        end
+
+        G[(Event Bus\nKafka / RabbitMQ)]
+    end
+
+    subgraph UserManagement
+        H[User Service\n(хранит device_token,\nсогласие на пуши)]
+    end
+
+    %% Потоки данных
+    A -->|1. Регистрация устройства,\nотправка device_token| H
+    H -->|Сохраняет token| H
+
+    D -->|2a. Публикует событие\n(OrderAbandoned, OrderCancelled)| G
+    E -->|2b. Публикует событие\n(PromoCampaign)| G
+    F -->|2c. Публикует событие\n(CartAbandoned)| G
+
+    G -->|3. Получает события| C
+
+    C -->|4. Запрашивает device_token\nи статус согласия| H
+    H -->|5. Возвращает данные| C
+
+    C -->|6. Отправляет PUSH через FCM| B
+    B -->|7. Доставляет уведомление| A
+
+    style A fill:#e6f7ff,stroke:#1890ff
+    style B fill:#ffe58f,stroke:#faad14
+    style C fill:#ffe5f0,stroke:#eb2f96
+    style D fill:#f6ffed,stroke:#52c41a
+    style E fill:#f6ffed,stroke:#52c41a
+    style F fill:#f6ffed,stroke:#52c41a
+    style G fill:#fafafa,stroke:#bfbfbf,stroke-dasharray: 5 5
+    style H fill:#fff7e6,stroke:#fa8c16
