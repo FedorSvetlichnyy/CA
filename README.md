@@ -1,7 +1,7 @@
 # CA
 CA Effective Mobile
 
-Задание 1.
+ЗАДАНИЕ 1.
 1) Противоречия и недочёты
     1.  “Добавить от 1 до 10 единиц одного товара”
 Недочёт: неясно, лимит 10 — это на одну операцию добавления или на итоговое количество позиции в корзине.
@@ -109,53 +109,169 @@ CA Effective Mobile
     15. Сколько живёт корзина без активности?
     16. Что происходит при входе в аккаунт: слияние корзин или замена?
 
-%%{init: {'theme': 'default'}}%%
-flowchart TD
-    subgraph Mobile
-        A[Мобильное приложение\n(iOS / Android)]
-    end
 
-    subgraph External
-        B[Firebase Cloud Messaging\n(FCM / APNs)]
-    end
 
-    subgraph Backend
-        C[Push Notification Service]
-        
-        subgraph EventSources
-            D[Order Service]
-            E[Marketing Service]
-            F[User Activity Tracker]
-        end
 
-        G[(Event Bus\nKafka / RabbitMQ)]
-    end
+ЗАДАНИЕ 2.
+1) Пример REST API запроса (вызывается при открытии экрана)
+Вариант: получить список партнёров, релевантный гео пользователя
+GET /api/v1/partner-stores
+Query params (пример):
+    • lat, lon — координаты пользователя (для релевантности/доступности доставки)
+    • cityId — город (если в приложении он выбран заранее)
+    • tz — таймзона (чтобы корректно формировать “сегодня 21:00–23:00”)
+    • locale — локаль для текста
+Пример запроса (curl):
+curl -X GET "https://api.petrushka-green.ru/api/v1/partner-stores?lat=55.751244&lon=37.618423&cityId=msk&tz=Europe/Moscow&locale=ru-RU" \
+  -H "Accept: application/json" \
+  -H "X-App-Version: 2.4.1" \
+  -H "X-Platform: iOS"
+   
+3) Пример ответа REST API (JSON, в соответствии с макетом)
+при клике нужен externalUrl (внешняя ссылка)
+{
+  "data": [
+    {
+      "id": "metro",
+      "name": "METRO",
+      "logoUrl": "https://cdn.petrushka-green.ru/partners/metro.png",
+      "deliveryInfo": {
+        "type": "SLOT",
+        "title": "Ближайшая доставка",
+        "subtitle": "сегодня 21:00–23:00",
+        "nextSlot": {
+          "date": "2026-01-28",
+          "timeFrom": "21:00",
+          "timeTo": "23:00",
+          "timezone": "Europe/Moscow"
+        }
+      },
+      "externalUrl": "https://partner.metro.ru/petrushka?utm_source=app&utm_medium=referral&utm_campaign=partner_list"
+    },
+    {
+      "id": "auchan",
+      "name": "Ашан",
+      "logoUrl": "https://cdn.petrushka-green.ru/partners/auchan.png",
+      "deliveryInfo": {
+        "type": "SLOT",
+        "title": "Ближайшая доставка",
+        "subtitle": "сегодня 18:00–20:00",
+        "nextSlot": {
+          "date": "2026-01-28",
+          "timeFrom": "18:00",
+          "timeTo": "20:00",
+          "timezone": "Europe/Moscow"
+        }
+      },
+      "externalUrl": "https://partner.auchan.ru/petrushka?utm_source=app&utm_medium=referral&utm_campaign=partner_list"
+    },
+    {
+      "id": "vkusvill",
+      "name": "ВкусВилл",
+      "logoUrl": "https://cdn.petrushka-green.ru/partners/vkusvill.png",
+      "deliveryInfo": {
+        "type": "EXPRESS",
+        "title": "Быстрая доставка",
+        "subtitle": "от 20 до 60 минут",
+        "express": {
+          "minMinutes": 20,
+          "maxMinutes": 60
+        }
+      },
+      "externalUrl": "https://partner.vkusvill.ru/petrushka?utm_source=app&utm_medium=referral&utm_campaign=partner_list"
+    },
+    {
+      "id": "victoria",
+      "name": "ВИКТОРИЯ",
+      "logoUrl": "https://cdn.petrushka-green.ru/partners/victoria.png",
+      "deliveryInfo": {
+        "type": "SLOT",
+        "title": "Ближайшая доставка",
+        "subtitle": "сегодня 17:00–19:00",
+        "nextSlot": {
+          "date": "2026-01-28",
+          "timeFrom": "17:00",
+          "timeTo": "19:00",
+          "timezone": "Europe/Moscow"
+        }
+      },
+      "externalUrl": "https://partner.victoria.ru/petrushka?utm_source=app&utm_medium=referral&utm_campaign=partner_list"
+    }
+  ],
+  "meta": {
+    "generatedAt": "2026-01-28T09:41:00+03:00",
+    "cityId": "msk",
+    "currency": "RUB"
+  }
+}
 
-    subgraph UserManagement
-        H[User Service\n(хранит device_token,\nсогласие на пуши)]
-    end
 
-    %% Потоки данных
-    A -->|1. Регистрация устройства,\nотправка device_token| H
-    H -->|Сохраняет token| H
 
-    D -->|2a. Публикует событие\n(OrderAbandoned, OrderCancelled)| G
-    E -->|2b. Публикует событие\n(PromoCampaign)| G
-    F -->|2c. Публикует событие\n(CartAbandoned)| G
+ЗАДАНИЕ 3.
 
-    G -->|3. Получает события| C
+Основные компоненты системы:
 
-    C -->|4. Запрашивает device_token\nи статус согласия| H
-    H -->|5. Возвращает данные| C
+ПРИЛОЖЕНИЕ СКРИН БЛОК-СХЕМЫ
 
-    C -->|6. Отправляет PUSH через FCM| B
-    B -->|7. Доставляет уведомление| A
+Подробное описание компонентов
 
-    style A fill:#e6f7ff,stroke:#1890ff
-    style B fill:#ffe58f,stroke:#faad14
-    style C fill:#ffe5f0,stroke:#eb2f96
-    style D fill:#f6ffed,stroke:#52c41a
-    style E fill:#f6ffed,stroke:#52c41a
-    style F fill:#f6ffed,stroke:#52c41a
-    style G fill:#fafafa,stroke:#bfbfbf,stroke-dasharray: 5 5
-    style H fill:#fff7e6,stroke:#fa8c16
+1. Мобильное приложение
+- Регистрирует устройство в FCM (Firebase Cloud Messaging) или APNs (для iOS).
+- Сохраняет device_token и отправляет его на бэкенд (в User Service или Device Registry).
+- Отображает полученные уведомления.
+
+2. Event Bus (Kafka / RabbitMQ / AWS SNS-SQS)
+- Центральный канал обмена событиями.
+- Все бизнес-микросервисы публикуют события, а не вызывают push напрямую.
+- Примеры событий:
+  - OrderAbandoned (заказ >30 мин в корзине)
+  - OrderCancelled
+  - PromoCampaignLaunched
+- UserInactiveFor7Days
+
+Преимущество: слабая связанность, масштабируемость, повторная обработка при сбое.
+
+3. Бизнес-микросервисы
+- Order Service — генерирует события, связанные с заказами.
+- Marketing Service — управляет рекламными кампаниями и триггерами.
+- User Activity Tracker — отслеживает поведение (например, "пользователь добавил товар, но не оформил заказ").
+
+Эти сервисы не знают о PUSH-уведомлениях напрямую — они просто публикуют события.
+
+4. Push Notification Service (выделенный микросервис)
+Отвечает только за:
+- Подписку на нужные топики в Kafka.
+- Преобразование событий в конкретные PUSH-сообщения (с заголовком, текстом, deep link).
+- Получение device_token пользователя (через вызов User Service или из кэша/БД).
+- Отправку запроса в FCM/APNs.
+- Логирование, метрики, retry-логику при ошибках.
+- Управление согласием на уведомления (если пользователь отписался — не отправлять).
+
+Можно добавить шаблоны уведомлений (хранятся в БД или конфигах), чтобы маркетологи могли их редактировать без деплоя.
+
+5. Внешние сервисы: FCM / APNs
+- FCM (Google) — для Android и iOS (через интеграцию с APNs).
+- Надёжная доставка, группировка, аналитика открытий.
+- Требуется backend-ключ (хранится в секрете, например, в HashiCorp Vault или AWS Secrets Manager).
+
+Пример потока данных
+1. Пользователь кладёт товар в корзину → Order Service записывает это.
+2. Через 30 минут User Activity Tracker генерирует событие CartAbandoned.
+3. Событие публикуется в Kafka → топик user-activity.
+4. Push Notification Service получает событие.
+5. Сервис:
+   - Находит user_id → запрашивает device_token у User Service.
+   - Проверяет, разрешены ли уведомления.
+   - Формирует сообщение: «Вы забыли товар в корзине! Успейте до конца дня!»
+   - Отправляет через FCM.
+6. Устройство получает PUSH → пользователь видит уведомление.
+
+
+Архитектура построена по принципам:
+- Event-driven (реакция на события, а не прямые вызовы),
+- Loose coupling (микросервисы не зависят друг от друга),
+- Single responsibility (отдельный сервис только для PUSH),
+- Масштабируемость (можно добавлять новые типы уведомлений без изменения ядра).
+
+Такой подход легко расширять, поддерживать и интегрировать с CRM, email-рассылками и другими каналами.
+
